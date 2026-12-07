@@ -42,10 +42,10 @@ const emptyForm = (): FormState => ({
   client_id: "",
   occasion: "",
   project_number: "",
-  price: "",
+  price: "500",
   reason: "",
   payment_status: "UNPAID",
-  work_status: "completed",
+  work_status: "pending",
 });
 
 export default function WorkPage() {
@@ -109,6 +109,20 @@ export default function WorkPage() {
   useEffect(() => {
     fetchWork();
   }, [fetchWork]);
+
+  // Auto-generate project number when client is selected
+  useEffect(() => {
+    if (!form.client_id) {
+      setForm((f) => ({ ...f, project_number: "" }));
+      return;
+    }
+    fetch(`/api/work/next-project-number?clientId=${form.client_id}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.projectNumber) setForm((f) => ({ ...f, project_number: d.projectNumber }));
+      })
+      .catch(() => {});
+  }, [form.client_id]);
 
   // Stats from filtered list
   const totalEntries = workList.length;
@@ -300,7 +314,7 @@ export default function WorkPage() {
                 type="text"
                 value={form.project_number}
                 onChange={(e) => setForm({ ...form, project_number: e.target.value })}
-                placeholder="RC-001"
+                placeholder={form.client_id ? "Generating…" : "Select client first"}
                 className={inputCls}
                 required
               />
