@@ -18,7 +18,7 @@ export async function GET(
   const { data: work, error } = await supabase
     .from("work")
     .select(
-      "id, date, client_name, occasion, project_number, price, reason, payment_status, payment_date, invoice_number, client_id"
+      "id, date, client_name, occasion, project_number, price, reason, payment_status, work_status, payment_date, invoice_number, client_id"
     )
     .eq("id", id)
     .single();

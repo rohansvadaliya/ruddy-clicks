@@ -27,10 +27,13 @@ export default function AdminHeader() {
       <div className="max-w-7xl mx-auto px-4">
         {/* Brand row */}
         <div className="flex items-center justify-between py-2">
-          <div className="flex items-center gap-2 select-none">
-            <span className="text-white text-2xl font-bold tracking-tight" style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontStyle: "italic" }}>Ruddy</span>
-            <span className="text-white/50 text-xl font-thin">|</span>
-            <span className="text-white text-xs font-semibold tracking-[0.25em] mt-0.5">CLICKS</span>
+          <div className="flex flex-col select-none">
+            <div className="flex items-center gap-2">
+              <span className="text-white text-2xl font-bold tracking-tight" style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontStyle: "italic" }}>Ruddy</span>
+              <span className="text-white/50 text-xl font-thin">|</span>
+              <span className="text-white text-xs font-semibold tracking-[0.25em] mt-0.5">CLICKS</span>
+            </div>
+            <span className="text-green-200 text-[10px] italic leading-tight">Priceless moments deserve professional hands.</span>
           </div>
           {/* Mobile menu toggle */}
           <button

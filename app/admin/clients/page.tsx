@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import ConfirmModal from "@/components/confirm-modal";
 
 type Client = {
   id: string;
@@ -17,6 +18,7 @@ type WorkEntry = {
   price: number;
   reason: string;
   payment_status: "PAID" | "UNPAID";
+  work_status: "completed" | "pending" | "cancelled";
   invoice_number?: string;
 };
 
@@ -126,10 +128,18 @@ export default function ClientsPage() {
     setEditLoading(false);
   };
 
-  const handleDelete = async (c: Client) => {
-    if (!confirm(`Deleting "${c.name}" will preserve all their work records. Continue?`)) return;
-    await fetch(`/api/clients/${c.id}`, { method: "DELETE" });
-    fetchClients();
+  const [confirmState, setConfirmState] = useState<{ title: string; message: string; onConfirm: () => void } | null>(null);
+
+  const handleDelete = (c: Client) => {
+    setConfirmState({
+      title: `Delete "${c.name}"?`,
+      message: "All their work records will be preserved, but the client account will be removed.",
+      onConfirm: async () => {
+        setConfirmState(null);
+        await fetch(`/api/clients/${c.id}`, { method: "DELETE" });
+        fetchClients();
+      },
+    });
   };
 
   const openView = async (c: Client) => {
@@ -351,7 +361,7 @@ export default function ClientsPage() {
                     <table className="w-full text-sm min-w-[560px]">
                       <thead>
                         <tr>
-                          {["Date", "Occasion", "Project No.", "Details", "Amount", "Status"].map((h) => (
+                          {["Date", "Occasion", "Project No.", "Details", "Amount", "Work", "Payment"].map((h) => (
                             <th key={h} className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-3 py-2.5 bg-gray-50">
                               {h}
                             </th>
@@ -369,10 +379,19 @@ export default function ClientsPage() {
                               ₹{(Number(w.price) || 0).toLocaleString("en-IN")}
                             </td>
                             <td className="px-3 py-3">
+                              {w.work_status === "completed" ? (
+                                <span className="inline-flex items-center bg-blue-50 text-blue-700 text-xs px-2.5 py-1 rounded-full font-medium border border-blue-200">Done</span>
+                              ) : w.work_status === "cancelled" ? (
+                                <span className="inline-flex items-center bg-red-50 text-red-600 text-xs px-2.5 py-1 rounded-full font-medium border border-red-200">Cancelled</span>
+                              ) : (
+                                <span className="inline-flex items-center bg-amber-50 text-amber-700 text-xs px-2.5 py-1 rounded-full font-medium border border-amber-200">Pending</span>
+                              )}
+                            </td>
+                            <td className="px-3 py-3">
                               {w.payment_status === "PAID" ? (
                                 <span className="inline-flex items-center bg-green-100 text-green-700 text-xs px-2.5 py-1 rounded-full font-medium">Paid</span>
                               ) : (
-                                <span className="inline-flex items-center bg-amber-50 text-amber-700 text-xs px-2.5 py-1 rounded-full font-medium border border-amber-200">Pending</span>
+                                <span className="inline-flex items-center bg-gray-100 text-gray-500 text-xs px-2.5 py-1 rounded-full font-medium border border-gray-200">Unpaid</span>
                               )}
                             </td>
                           </tr>
@@ -392,6 +411,18 @@ export default function ClientsPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Confirm Modal */}
+      {confirmState && (
+        <ConfirmModal
+          title={confirmState.title}
+          message={confirmState.message}
+          confirmLabel="Delete"
+          danger
+          onConfirm={confirmState.onConfirm}
+          onCancel={() => setConfirmState(null)}
+        />
       )}
     </div>
   );

@@ -9,6 +9,7 @@ interface WorkEntry {
   project_number: string;
   price: number;
   payment_status: "PAID" | "UNPAID";
+  work_status: "completed" | "pending" | "cancelled";
   reason: string;
 }
 
@@ -126,7 +127,8 @@ export default function ClientDashboard() {
                   <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-4 py-3 bg-gray-50">Occasion</th>
                   <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-4 py-3 bg-gray-50">Project No.</th>
                   <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-4 py-3 bg-gray-50">Price</th>
-                  <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-4 py-3 bg-gray-50">Status</th>
+                  <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-4 py-3 bg-gray-50">Work</th>
+                  <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-4 py-3 bg-gray-50">Payment</th>
                 </tr>
               </thead>
               <tbody>
@@ -137,10 +139,19 @@ export default function ClientDashboard() {
                     <td className="px-4 py-3 text-gray-700 font-mono">{w.project_number}</td>
                     <td className="px-4 py-3 text-gray-700">{fmt(Number(w.price))}</td>
                     <td className="px-4 py-3">
-                      {w.payment_status === "PAID" ? (
-                        <span className="inline-flex items-center bg-green-100 text-green-700 text-xs px-2.5 py-1 rounded-full font-medium">PAID</span>
+                      {w.work_status === "completed" ? (
+                        <span className="inline-flex items-center bg-blue-50 text-blue-700 text-xs px-2.5 py-1 rounded-full font-medium border border-blue-200">Done</span>
+                      ) : w.work_status === "cancelled" ? (
+                        <span className="inline-flex items-center bg-red-50 text-red-600 text-xs px-2.5 py-1 rounded-full font-medium border border-red-200">Cancelled</span>
                       ) : (
-                        <span className="inline-flex items-center bg-gray-100 text-gray-500 text-xs px-2.5 py-1 rounded-full font-medium border border-gray-200">UNPAID</span>
+                        <span className="inline-flex items-center bg-amber-50 text-amber-700 text-xs px-2.5 py-1 rounded-full font-medium border border-amber-200">Pending</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      {w.payment_status === "PAID" ? (
+                        <span className="inline-flex items-center bg-green-100 text-green-700 text-xs px-2.5 py-1 rounded-full font-medium">Paid</span>
+                      ) : (
+                        <span className="inline-flex items-center bg-gray-100 text-gray-500 text-xs px-2.5 py-1 rounded-full font-medium border border-gray-200">Unpaid</span>
                       )}
                     </td>
                   </tr>

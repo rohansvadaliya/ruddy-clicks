@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
+import ConfirmModal from "@/components/confirm-modal";
 
 type Client = { id: string; name: string; mobile?: string };
 type WorkItem = {
@@ -69,6 +70,23 @@ export default function WorkPage() {
   const [editForm, setEditForm] = useState<FormState>(emptyForm());
   const [editError, setEditError] = useState("");
   const [editLoading, setEditLoading] = useState(false);
+
+  // Notes
+  type WorkNote = { id: string; note: string; created_at: string };
+  const [notes, setNotes] = useState<WorkNote[]>([]);
+  const [noteInput, setNoteInput] = useState("");
+  const [noteLoading, setNoteLoading] = useState(false);
+
+  // Timeline
+  type TimelineEvent = { id: string; event_title: string; description: string; event_date: string | null; created_at: string };
+  const [timeline, setTimeline] = useState<TimelineEvent[]>([]);
+  const [tlTitle, setTlTitle] = useState("");
+  const [tlDesc, setTlDesc] = useState("");
+  const [tlDate, setTlDate] = useState("");
+  const [tlLoading, setTlLoading] = useState(false);
+
+  // Confirm modal
+  const [confirmState, setConfirmState] = useState<{ title: string; message: string; onConfirm: () => void } | null>(null);
 
   const fetchClients = async () => {
     try {
@@ -157,7 +175,7 @@ export default function WorkPage() {
       if (!res.ok) {
         setAddError(data.error || "Failed to add work entry.");
       } else {
-        setForm(emptyForm());
+        setForm({ ...emptyForm(), date: todayStr() });
         fetchWork();
       }
     } catch {
@@ -176,10 +194,16 @@ export default function WorkPage() {
     fetchWork();
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Delete this work entry? This cannot be undone.")) return;
-    await fetch(`/api/work/${id}`, { method: "DELETE" });
-    fetchWork();
+  const handleDelete = (id: string) => {
+    setConfirmState({
+      title: "Delete Work Entry",
+      message: "This work entry will be permanently deleted. This cannot be undone.",
+      onConfirm: async () => {
+        setConfirmState(null);
+        await fetch(`/api/work/${id}`, { method: "DELETE" });
+        fetchWork();
+      },
+    });
   };
 
   const openEdit = (w: WorkItem) => {
@@ -195,6 +219,67 @@ export default function WorkPage() {
       work_status: w.work_status ?? "completed",
     });
     setEditError("");
+    setNoteInput("");
+    setTlTitle(""); setTlDesc(""); setTlDate("");
+    // Fetch notes and timeline for this work entry
+    fetch(`/api/work/${w.id}/notes`)
+      .then((r) => r.json())
+      .then((d) => setNotes(Array.isArray(d) ? d : []))
+      .catch(() => setNotes([]));
+    fetch(`/api/work/${w.id}/timeline`)
+      .then((r) => r.json())
+      .then((d) => setTimeline(Array.isArray(d) ? d : []))
+      .catch(() => setTimeline([]));
+  };
+
+  const handleAddNote = async () => {
+    if (!editingWork || !noteInput.trim()) return;
+    setNoteLoading(true);
+    try {
+      const res = await fetch(`/api/work/${editingWork.id}/notes`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ note: noteInput.trim() }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setNotes((prev) => [...prev, data]);
+        setNoteInput("");
+      }
+    } catch { /* ignore */ }
+    setNoteLoading(false);
+  };
+
+  const handleDeleteNote = async (noteId: string) => {
+    await fetch(`/api/notes/${noteId}`, { method: "DELETE" });
+    setNotes((prev) => prev.filter((n) => n.id !== noteId));
+  };
+
+  const handleAddTimeline = async () => {
+    if (!editingWork || !tlTitle.trim()) return;
+    setTlLoading(true);
+    try {
+      const res = await fetch(`/api/work/${editingWork.id}/timeline`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ event_title: tlTitle.trim(), description: tlDesc.trim(), event_date: tlDate || null }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setTimeline((prev) => [...prev, data].sort((a, b) => {
+          if (!a.event_date) return 1;
+          if (!b.event_date) return -1;
+          return a.event_date.localeCompare(b.event_date);
+        }));
+        setTlTitle(""); setTlDesc(""); setTlDate("");
+      }
+    } catch { /* ignore */ }
+    setTlLoading(false);
+  };
+
+  const handleDeleteTimeline = async (eventId: string) => {
+    await fetch(`/api/timeline/${eventId}`, { method: "DELETE" });
+    setTimeline((prev) => prev.filter((e) => e.id !== eventId));
   };
 
   const handleEditSave = async (e: React.FormEvent) => {
@@ -214,6 +299,7 @@ export default function WorkPage() {
           price: parseFloat(editForm.price) || 0,
           reason: editForm.reason,
           payment_status: editForm.payment_status,
+          work_status: editForm.work_status,
         }),
       });
       const data = await res.json();
@@ -638,8 +724,130 @@ export default function WorkPage() {
                 </button>
               </div>
             </form>
+
+            {/* Notes Section */}
+            <div className="border-t border-gray-100 mt-4 pt-4">
+              <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Notes</h3>
+              {/* Add note input */}
+              <div className="flex gap-2 mb-3">
+                <input
+                  type="text"
+                  value={noteInput}
+                  onChange={(e) => setNoteInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleAddNote(); } }}
+                  placeholder="Add a note…"
+                  className="rc-input flex-1"
+                />
+                <button
+                  onClick={handleAddNote}
+                  disabled={noteLoading || !noteInput.trim()}
+                  className="text-white px-3 py-2 rounded-lg text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 whitespace-nowrap"
+                  style={{ background: "#1a5c38" }}
+                >
+                  {noteLoading ? "…" : "Add"}
+                </button>
+              </div>
+              {/* Notes list */}
+              {notes.length === 0 ? (
+                <p className="text-xs text-gray-400 text-center py-3">No notes yet.</p>
+              ) : (
+                <ul className="space-y-2 max-h-48 overflow-y-auto">
+                  {notes.map((n) => (
+                    <li key={n.id} className="flex items-start gap-2 bg-gray-50 rounded-lg px-3 py-2">
+                      <span className="flex-1 text-sm text-gray-700 leading-relaxed">{n.note}</span>
+                      <button
+                        onClick={() => handleDeleteNote(n.id)}
+                        className="text-gray-300 hover:text-red-500 transition-colors mt-0.5 flex-shrink-0 text-base leading-none"
+                        title="Delete note"
+                      >
+                        &times;
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            {/* Timeline Section */}
+            <div className="border-t border-gray-100 mt-4 pt-4">
+              <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Timeline <span className="font-normal text-gray-400 normal-case">(visible to client)</span></h3>
+              {/* Add event */}
+              <div className="space-y-2 mb-3">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={tlTitle}
+                    onChange={(e) => setTlTitle(e.target.value)}
+                    placeholder="Event title e.g. Shoot Started"
+                    className="rc-input flex-1"
+                  />
+                  <input
+                    type="date"
+                    value={tlDate}
+                    onChange={(e) => setTlDate(e.target.value)}
+                    className="rc-input w-36"
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={tlDesc}
+                    onChange={(e) => setTlDesc(e.target.value)}
+                    placeholder="Description (optional)"
+                    className="rc-input flex-1"
+                  />
+                  <button
+                    onClick={handleAddTimeline}
+                    disabled={tlLoading || !tlTitle.trim()}
+                    className="text-white px-3 py-2 rounded-lg text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 whitespace-nowrap"
+                    style={{ background: "#1a5c38" }}
+                  >
+                    {tlLoading ? "…" : "Add"}
+                  </button>
+                </div>
+              </div>
+              {/* Events list */}
+              {timeline.length === 0 ? (
+                <p className="text-xs text-gray-400 text-center py-3">No timeline events yet.</p>
+              ) : (
+                <div className="space-y-2 max-h-48 overflow-y-auto">
+                  {timeline.map((ev) => (
+                    <div key={ev.id} className="flex items-start gap-2 bg-blue-50 border border-blue-100 rounded-lg px-3 py-2">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-medium text-blue-800">{ev.event_title}</span>
+                          {ev.event_date && (
+                            <span className="text-xs text-blue-500 font-mono">{ev.event_date}</span>
+                          )}
+                        </div>
+                        {ev.description && <p className="text-xs text-blue-600 mt-0.5">{ev.description}</p>}
+                      </div>
+                      <button
+                        onClick={() => handleDeleteTimeline(ev.id)}
+                        className="text-blue-300 hover:text-red-500 transition-colors mt-0.5 flex-shrink-0 text-base leading-none"
+                        title="Delete"
+                      >
+                        &times;
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
           </div>
         </div>
+      )}
+
+      {/* Confirm Modal */}
+      {confirmState && (
+        <ConfirmModal
+          title={confirmState.title}
+          message={confirmState.message}
+          confirmLabel="Delete"
+          danger
+          onConfirm={confirmState.onConfirm}
+          onCancel={() => setConfirmState(null)}
+        />
       )}
     </div>
   );
