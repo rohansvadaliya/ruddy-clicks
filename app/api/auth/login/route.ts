@@ -19,24 +19,45 @@ export async function POST(request: NextRequest) {
     const supabase = createServiceClient();
     let session: Session | null = null;
 
-    // Check admin first
-    const { data: settings } = await supabase
-      .from("settings")
-      .select("admin_name, admin_mobile")
-      .eq("id", 1)
-      .single();
+    // Check admin_users table (multiple admins, name+mobile login)
+    if (!session) {
+      const { data: adminUser } = await supabase
+        .from("admin_users")
+        .select("id, name, mobile")
+        .ilike("name", trimmedName)
+        .eq("mobile", trimmedMobile)
+        .maybeSingle();
 
-    if (
-      settings &&
-      settings.admin_name?.trim().toLowerCase() === trimmedName.toLowerCase() &&
-      settings.admin_mobile?.trim() === trimmedMobile
-    ) {
-      session = {
-        role: "admin",
-        id: "admin",
-        name: settings.admin_name,
-        mobile: settings.admin_mobile,
-      };
+      if (adminUser) {
+        session = {
+          role: "admin",
+          id: adminUser.id,
+          name: adminUser.name,
+          mobile: adminUser.mobile,
+        };
+      }
+    }
+
+    // Fall back: check settings table (original single-admin)
+    if (!session) {
+      const { data: settings } = await supabase
+        .from("settings")
+        .select("admin_name, admin_mobile")
+        .eq("id", 1)
+        .single();
+
+      if (
+        settings &&
+        settings.admin_name?.trim().toLowerCase() === trimmedName.toLowerCase() &&
+        settings.admin_mobile?.trim() === trimmedMobile
+      ) {
+        session = {
+          role: "admin",
+          id: "admin",
+          name: settings.admin_name,
+          mobile: settings.admin_mobile,
+        };
+      }
     }
 
     // If not admin, check clients

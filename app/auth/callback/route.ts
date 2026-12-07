@@ -41,7 +41,32 @@ export async function GET(request: NextRequest) {
   const email = data.user.email.toLowerCase();
   const db = createServiceClient();
 
-  // Check if admin (email must match settings.email)
+  // Check admin_users table (supports multiple admins)
+  const { data: adminUser } = await db
+    .from("admin_users")
+    .select("id, name, mobile")
+    .eq("email", email)
+    .maybeSingle();
+
+  if (adminUser) {
+    const token = await signToken({
+      role: "admin",
+      id: adminUser.id,
+      name: adminUser.name || data.user.user_metadata?.full_name || email,
+      mobile: adminUser.mobile || "",
+    });
+    const res = NextResponse.redirect(`${origin}/admin/dashboard`);
+    res.cookies.set(COOKIE, token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60,
+      path: "/",
+    });
+    return res;
+  }
+
+  // Fall back: check settings.email (original single-admin support)
   const { data: settings } = await db
     .from("settings")
     .select("email, admin_name, admin_mobile")
