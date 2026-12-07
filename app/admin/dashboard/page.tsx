@@ -49,7 +49,7 @@ function rupee(n: number) {
 }
 
 export default function DashboardPage() {
-  const [activeTab, setActiveTab] = useState<FilterTab>("month");
+  const [activeTab, setActiveTab] = useState<FilterTab>("today");
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
   const [workList, setWorkList] = useState<WorkItem[]>([]);
