@@ -68,6 +68,8 @@ export default function InvoicesPage() {
 
   const [genClientId, setGenClientId] = useState("");
   const [genProjectNo, setGenProjectNo] = useState("");
+  const [clientProjects, setClientProjects] = useState<{ id: string; project_number: string; occasion: string; date: string }[]>([]);
+  const [projectsLoading, setProjectsLoading] = useState(false);
   const [genLoading, setGenLoading] = useState(false);
   const [genError, setGenError] = useState("");
 
@@ -79,6 +81,21 @@ export default function InvoicesPage() {
     fetch("/api/invoices").then((r) => r.json()).then((d) => setInvoices(Array.isArray(d) ? d : d.invoices || [])).catch(() => {});
     fetch("/api/settings").then((r) => r.json()).then((d) => setSettings(d || {})).catch(() => {});
   }, []);
+
+  // Load client projects when client selected
+  useEffect(() => {
+    if (!genClientId) { setClientProjects([]); setGenProjectNo(""); return; }
+    setProjectsLoading(true);
+    setGenProjectNo("");
+    fetch(`/api/work?clientId=${genClientId}&sort=desc`)
+      .then(r => r.json())
+      .then(d => {
+        const list = Array.isArray(d) ? d : [];
+        setClientProjects(list.map((w: { id: string; project_number: string; occasion: string; date: string }) => ({ id: w.id, project_number: w.project_number, occasion: w.occasion, date: w.date })));
+      })
+      .catch(() => setClientProjects([]))
+      .finally(() => setProjectsLoading(false));
+  }, [genClientId]);
 
   const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -349,24 +366,40 @@ export default function InvoicesPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs text-gray-500 mb-1">Project Number</label>
-              <input
-                type="text"
-                value={genProjectNo}
-                onChange={(e) => setGenProjectNo(e.target.value)}
-                placeholder="e.g. RC-001"
-                className={inputCls}
-              />
+              <label className="block text-xs text-gray-500 mb-1">Project</label>
+              {!genClientId ? (
+                <div className={inputCls + " text-gray-400 text-sm"} style={{ background: "#f9fafb" }}>Select a client first</div>
+              ) : projectsLoading ? (
+                <div className={inputCls + " text-gray-400 text-sm"} style={{ background: "#f9fafb" }}>Loading projects…</div>
+              ) : clientProjects.length === 0 ? (
+                <div className={inputCls + " text-gray-400 text-sm"} style={{ background: "#f9fafb" }}>No projects found for this client</div>
+              ) : (
+                <select value={genProjectNo} onChange={(e) => setGenProjectNo(e.target.value)} className={inputCls}>
+                  <option value="">Select a project…</option>
+                  {clientProjects.map((p) => (
+                    <option key={p.id} value={p.project_number}>
+                      {p.project_number}{p.occasion ? ` — ${p.occasion}` : ""} ({fmtDate(p.date)})
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
           </div>
-          <button
-            type="submit"
-            disabled={genLoading}
-            className="w-full sm:w-auto text-white px-5 py-2 rounded-lg text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-60 whitespace-nowrap"
-            style={{ background: "#1a5c38" }}
-          >
-            {genLoading ? "Generating…" : "Generate Invoice"}
-          </button>
+          <div className="flex items-center gap-4">
+            <button
+              type="submit"
+              disabled={genLoading || !genClientId || !genProjectNo}
+              className="w-full sm:w-auto text-white px-5 py-2 rounded-lg text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-60 whitespace-nowrap"
+              style={{ background: "#1a5c38" }}
+            >
+              {genLoading ? "Generating…" : "Generate Invoice"}
+            </button>
+            {genClientId && !projectsLoading && (
+              <span className="text-xs text-gray-400">
+                Invoice #{(invoices.filter(i => clientProjects.some(p => p.project_number === i.project_number) || invoices.length === 0).length) + 1} for this client
+              </span>
+            )}
+          </div>
         </form>
         {genError && <p className="text-red-600 text-sm mt-3">{genError}</p>}
       </div>

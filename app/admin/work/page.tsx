@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
 import ConfirmModal from "@/components/confirm-modal";
+import DatePicker from "@/components/date-picker";
 
 type Client = { id: string; name: string; mobile?: string };
 type WorkItem = {
@@ -175,8 +176,20 @@ export default function WorkPage() {
       if (!res.ok) {
         setAddError(data.error || "Failed to add work entry.");
       } else {
+        const newItem: WorkItem = {
+          id: data.id,
+          date: form.date,
+          client_id: form.client_id,
+          client_name: data.client_name || clients.find(c => c.id === form.client_id)?.name || "",
+          occasion: form.occasion,
+          project_number: form.project_number,
+          reason: form.reason,
+          price: parseFloat(form.price) || 0,
+          payment_status: form.payment_status,
+          work_status: form.work_status,
+        };
+        setWorkList(prev => [newItem, ...prev]);
         setForm({ ...emptyForm(), date: todayStr() });
-        fetchWork();
       }
     } catch {
       setAddError("Network error. Please try again.");
@@ -186,12 +199,12 @@ export default function WorkPage() {
 
   const handleToggleStatus = async (w: WorkItem) => {
     const newStatus = w.payment_status === "PAID" ? "UNPAID" : "PAID";
+    setWorkList(prev => prev.map(item => item.id === w.id ? { ...item, payment_status: newStatus } : item));
     await fetch(`/api/work/${w.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ payment_status: newStatus }),
     });
-    fetchWork();
   };
 
   const handleDelete = (id: string) => {
@@ -200,8 +213,8 @@ export default function WorkPage() {
       message: "This work entry will be permanently deleted. This cannot be undone.",
       onConfirm: async () => {
         setConfirmState(null);
+        setWorkList(prev => prev.filter(item => item.id !== id));
         await fetch(`/api/work/${id}`, { method: "DELETE" });
-        fetchWork();
       },
     });
   };
@@ -306,8 +319,20 @@ export default function WorkPage() {
       if (!res.ok) {
         setEditError(data.error || "Failed to update.");
       } else {
+        const updated: WorkItem = {
+          ...editingWork,
+          date: editForm.date,
+          client_id: editForm.client_id,
+          client_name: clients.find(c => c.id === editForm.client_id)?.name || editingWork.client_name,
+          occasion: editForm.occasion,
+          project_number: editForm.project_number,
+          price: parseFloat(editForm.price) || 0,
+          reason: editForm.reason,
+          payment_status: editForm.payment_status,
+          work_status: editForm.work_status,
+        };
+        setWorkList(prev => prev.map(w => w.id === editingWork.id ? updated : w));
         setEditingWork(null);
-        fetchWork();
       }
     } catch {
       setEditError("Network error.");
@@ -336,6 +361,8 @@ export default function WorkPage() {
 
   const bulkMark = async (status: "PAID" | "UNPAID") => {
     const ids = Array.from(selected);
+    setWorkList(prev => prev.map(w => selected.has(w.id) ? { ...w, payment_status: status } : w));
+    setSelected(new Set());
     await Promise.all(
       ids.map((id) =>
         fetch(`/api/work/${id}`, {
@@ -345,8 +372,6 @@ export default function WorkPage() {
         })
       )
     );
-    setSelected(new Set());
-    fetchWork();
   };
 
   const inputCls = "rc-input";
@@ -362,12 +387,10 @@ export default function WorkPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
             <div>
               <label className="block text-xs text-gray-500 mb-1">Date *</label>
-              <input
-                type="date"
+              <DatePicker
                 value={form.date}
-                onChange={(e) => setForm({ ...form, date: e.target.value })}
-                className={inputCls}
-                required
+                onChange={(v) => setForm({ ...form, date: v })}
+                placeholder="Select date"
               />
             </div>
             <div>
@@ -662,7 +685,7 @@ export default function WorkPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">Date</label>
-                  <input type="date" value={editForm.date} onChange={(e) => setEditForm({ ...editForm, date: e.target.value })} className={inputCls} />
+                  <DatePicker value={editForm.date} onChange={(v) => setEditForm({ ...editForm, date: v })} placeholder="Select date" />
                 </div>
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">Client</label>

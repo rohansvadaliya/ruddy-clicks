@@ -100,15 +100,17 @@ export async function POST(request: NextRequest) {
 
     // Generate new invoice number if one doesn't exist
     if (!invoiceNumber) {
-      const { count: existingCount } = await supabase
+      // Count invoices already generated for THIS client
+      const { count: clientInvoiceCount } = await supabase
         .from("work")
         .select("id", { count: "exact", head: true })
+        .eq("client_id", clientId)
         .not("invoice_number", "is", null);
 
-      const nextNumber = (existingCount ?? 0) + 1;
+      const nextNumber = (clientInvoiceCount ?? 0) + 1;
       const now = new Date();
-      const yyyymm = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}`;
-      invoiceNumber = `RDY-${yyyymm}-${String(nextNumber).padStart(4, "0")}`;
+      const yyyy = now.getFullYear().toString().slice(-2);
+      invoiceNumber = `RDY-${yyyy}-${String(nextNumber).padStart(3, "0")}`;
 
       const { error: updateError } = await supabase
         .from("work")

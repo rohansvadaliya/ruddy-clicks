@@ -86,9 +86,9 @@ export default function ClientsPage() {
       if (!res.ok) {
         setAddError(data.error || "Failed to add client.");
       } else {
+        setClients(prev => [...prev, { id: data.id, name: addName.trim(), mobile: addMobile.trim(), email: addEmail.trim() || undefined, created_at: data.created_at }]);
         setShowAdd(false);
         setAddName(""); setAddMobile(""); setAddEmail("");
-        fetchClients();
       }
     } catch {
       setAddError("Network error.");
@@ -119,8 +119,10 @@ export default function ClientsPage() {
       if (!res.ok) {
         setEditError(data.error || "Failed to update client.");
       } else {
+        setClients(prev => prev.map(c => c.id === editingClient.id
+          ? { ...c, name: editName.trim(), mobile: editMobile.trim(), email: editEmail.trim() || undefined }
+          : c));
         setEditingClient(null);
-        fetchClients();
       }
     } catch {
       setEditError("Network error.");
@@ -136,8 +138,8 @@ export default function ClientsPage() {
       message: "All their work records will be preserved, but the client account will be removed.",
       onConfirm: async () => {
         setConfirmState(null);
+        setClients(prev => prev.filter(cl => cl.id !== c.id));
         await fetch(`/api/clients/${c.id}`, { method: "DELETE" });
-        fetchClients();
       },
     });
   };
