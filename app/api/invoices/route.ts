@@ -60,26 +60,32 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const clientId = body.clientId ?? body.client_id;
-    const projectNumber = body.projectNumber ?? body.project_number;
+    // Support single or multiple project numbers
+    const projectNumbers: string[] = Array.isArray(body.projectNumbers)
+      ? body.projectNumbers
+      : (body.projectNumber ?? body.project_number)
+        ? [body.projectNumber ?? body.project_number]
+        : [];
 
-    if (!clientId || !projectNumber) {
+    if (!clientId || projectNumbers.length === 0) {
       return NextResponse.json(
-        { error: "clientId and projectNumber are required" },
+        { error: "clientId and at least one projectNumber are required" },
         { status: 400 }
       );
     }
 
     const supabase = createServiceClient();
 
-    const { data: work, error: fetchError } = await supabase
+    // Fetch all selected work entries
+    const { data: workRows, error: fetchError } = await supabase
       .from("work")
       .select("*")
       .eq("client_id", clientId)
-      .eq("project_number", projectNumber)
-      .single();
+      .in("project_number", projectNumbers)
+      .order("date", { ascending: true });
 
-    if (fetchError || !work) {
-      return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    if (fetchError || !workRows || workRows.length === 0) {
+      return NextResponse.json({ error: "No matching projects found" }, { status: 404 });
     }
 
     // Fetch client info
@@ -89,33 +95,25 @@ export async function POST(request: NextRequest) {
       .eq("id", clientId)
       .single();
 
-    // Fetch settings
-    const { data: settings } = await supabase
-      .from("settings")
-      .select("*")
-      .eq("id", 1)
-      .single();
+    // Count client's existing invoices to generate next number
+    const { count: clientInvoiceCount } = await supabase
+      .from("work")
+      .select("id", { count: "exact", head: true })
+      .eq("client_id", clientId)
+      .not("invoice_number", "is", null);
 
-    let invoiceNumber = work.invoice_number;
+    const nextNumber = (clientInvoiceCount ?? 0) + 1;
+    const now = new Date();
+    const yyyy = now.getFullYear().toString().slice(-2);
+    const invoiceNumber = `RDY-${yyyy}-${String(nextNumber).padStart(3, "0")}`;
 
-    // Generate new invoice number if one doesn't exist
-    if (!invoiceNumber) {
-      // Count invoices already generated for THIS client
-      const { count: clientInvoiceCount } = await supabase
-        .from("work")
-        .select("id", { count: "exact", head: true })
-        .eq("client_id", clientId)
-        .not("invoice_number", "is", null);
-
-      const nextNumber = (clientInvoiceCount ?? 0) + 1;
-      const now = new Date();
-      const yyyy = now.getFullYear().toString().slice(-2);
-      invoiceNumber = `RDY-${yyyy}-${String(nextNumber).padStart(3, "0")}`;
-
+    // Stamp invoice number on all selected work rows that don't already have one
+    const idsToUpdate = workRows.filter(w => !w.invoice_number).map(w => w.id);
+    if (idsToUpdate.length > 0) {
       const { error: updateError } = await supabase
         .from("work")
-        .update({ invoice_number: invoiceNumber, updated_at: new Date().toISOString() })
-        .eq("id", work.id);
+        .update({ invoice_number: invoiceNumber })
+        .in("id", idsToUpdate);
 
       if (updateError) {
         console.error("Invoices POST update error:", updateError);
@@ -123,27 +121,27 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const price = Number(work.price) || 0;
-    const paid = work.payment_status === "PAID" ? price : 0;
+    const totalAmount = workRows.reduce((s, w) => s + (Number(w.price) || 0), 0);
+    const paidAmount = workRows.filter(w => w.payment_status === "PAID").reduce((s, w) => s + (Number(w.price) || 0), 0);
+    const overallStatus = paidAmount >= totalAmount ? "PAID" : "UNPAID";
 
-    // Return flat structure the frontend expects
     return NextResponse.json({
       invoice_number: invoiceNumber,
-      client_name: client?.name ?? work.client_name ?? "",
+      client_name: client?.name ?? workRows[0].client_name ?? "",
       client_mobile: client?.mobile ?? "",
-      project_number: work.project_number,
-      date: work.date,
-      occasion: work.occasion,
-      items: [{
-        occasion: work.occasion,
-        project_number: work.project_number,
-        date: work.date,
-        price,
-      }],
-      total_amount: price,
-      paid_amount: paid,
-      unpaid_amount: price - paid,
-      payment_status: work.payment_status,
+      project_number: workRows.map(w => w.project_number).join(", "),
+      date: workRows[0].date,
+      occasion: workRows[0].occasion,
+      items: workRows.map(w => ({
+        occasion: w.occasion,
+        project_number: w.project_number,
+        date: w.date,
+        price: Number(w.price) || 0,
+      })),
+      total_amount: totalAmount,
+      paid_amount: paidAmount,
+      unpaid_amount: totalAmount - paidAmount,
+      payment_status: overallStatus,
     }, { status: 200 });
   } catch (err) {
     console.error("Invoices POST error:", err);
