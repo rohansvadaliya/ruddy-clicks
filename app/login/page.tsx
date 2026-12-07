@@ -106,7 +106,7 @@ function LoginForm() {
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your registered name"
                 required
-                className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-green-600 focus:border-transparent"
+                className="rc-input"
               />
             </div>
             <div>
@@ -117,7 +117,7 @@ function LoginForm() {
                 onChange={(e) => setMobile(e.target.value)}
                 placeholder="10-digit mobile number"
                 required
-                className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-green-600 focus:border-transparent"
+                className="rc-input"
               />
             </div>
 

@@ -244,7 +244,7 @@ export default function WorkPage() {
     fetchWork();
   };
 
-  const inputCls = "border border-gray-300 rounded-lg px-3 py-2 text-sm w-full outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white";
+  const inputCls = "rc-input";
 
   return (
     <div className="space-y-5">
@@ -321,7 +321,7 @@ export default function WorkPage() {
                 onChange={(e) => setForm({ ...form, reason: e.target.value })}
                 placeholder="Describe the work done…"
                 rows={2}
-                className={inputCls + " resize-none"}
+                className={inputCls}
               />
             </div>
             <div className="flex flex-col gap-3">
@@ -577,7 +577,7 @@ export default function WorkPage() {
               </div>
               <div>
                 <label className="block text-xs text-gray-500 mb-1">Work Details / Reason</label>
-                <textarea value={editForm.reason} onChange={(e) => setEditForm({ ...editForm, reason: e.target.value })} rows={3} className={inputCls + " resize-none"} />
+                <textarea value={editForm.reason} onChange={(e) => setEditForm({ ...editForm, reason: e.target.value })} rows={3} className={inputCls} />
               </div>
               {editError && <p className="text-red-600 text-sm">{editError}</p>}
               <div className="flex gap-3 justify-end pt-1">

@@ -27,8 +27,8 @@ export default function AdminHeader() {
       <div className="max-w-7xl mx-auto px-4">
         {/* Brand row */}
         <div className="flex items-center justify-between py-2">
-          <div>
-            <img src="/logo.jpeg" alt="Ruddy Clicks" className="h-12 w-auto" />
+          <div className="bg-white rounded-lg overflow-hidden shadow-sm">
+            <img src="/logo.jpeg" alt="Ruddy Clicks" className="h-11 w-auto block" />
           </div>
           {/* Mobile menu toggle */}
           <button

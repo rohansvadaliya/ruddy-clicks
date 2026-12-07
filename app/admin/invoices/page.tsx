@@ -328,7 +328,7 @@ export default function InvoicesPage() {
     setPdfLoading(false);
   };
 
-  const inputCls = "border border-gray-300 rounded-lg px-3 py-2 text-sm w-full outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white";
+  const inputCls = "rc-input";
 
   return (
     <div className="space-y-5">

@@ -138,7 +138,7 @@ export default function SettingsPage() {
     setAdminLoading(false);
   };
 
-  const inputCls = "border border-gray-300 rounded-lg px-3 py-2 text-sm w-full outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white";
+  const inputCls = "rc-input";
 
   if (!loaded) {
     return (
@@ -238,7 +238,7 @@ export default function SettingsPage() {
               onChange={(e) => setAdditionalDetails(e.target.value)}
               rows={4}
               placeholder="e.g. Bank: HDFC | Account: 1234567890 | IFSC: HDFC0001234&#10;UPI: 9876543210@upi"
-              className={inputCls + " resize-none"}
+              className={inputCls}
             />
           </div>
 
