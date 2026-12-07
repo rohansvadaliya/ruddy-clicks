@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from "react";
 import ConfirmModal from "@/components/confirm-modal";
 import DatePicker from "@/components/date-picker";
+import MonthPicker from "@/components/month-picker";
 
 type Client = { id: string; name: string; mobile?: string };
 type WorkItem = {
@@ -520,12 +521,7 @@ export default function WorkPage() {
           </div>
           <div>
             <label className="block text-xs text-gray-500 mb-1">Month</label>
-            <input
-              type="month"
-              value={filterMonth}
-              onChange={(e) => setFilterMonth(e.target.value)}
-              className={inputCls}
-            />
+            <MonthPicker value={filterMonth} onChange={setFilterMonth} placeholder="All months" />
           </div>
         </div>
       </div>
@@ -803,12 +799,9 @@ export default function WorkPage() {
                     placeholder="Event title e.g. Shoot Started"
                     className="rc-input flex-1"
                   />
-                  <input
-                    type="date"
-                    value={tlDate}
-                    onChange={(e) => setTlDate(e.target.value)}
-                    className="rc-input w-full sm:w-36"
-                  />
+                  <div className="w-full sm:w-40">
+                    <DatePicker value={tlDate} onChange={setTlDate} placeholder="Date (optional)" />
+                  </div>
                 </div>
                 <div className="flex gap-2">
                   <input

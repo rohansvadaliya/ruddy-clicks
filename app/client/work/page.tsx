@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
+import MonthPicker from "@/components/month-picker";
 
 interface WorkEntry {
   id: string;
@@ -98,12 +99,7 @@ export default function ClientWorkPage() {
         <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
           <div className="w-full sm:flex-1 sm:min-w-[180px]">
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Month</label>
-            <input
-              type="month"
-              value={monthFilter}
-              onChange={(e) => setMonthFilter(e.target.value)}
-              className="border border-gray-300 rounded-lg px-3 py-2 text-sm w-full outline-none focus:ring-2 focus:ring-green-500 bg-white"
-            />
+            <MonthPicker value={monthFilter} onChange={setMonthFilter} placeholder="All months" />
           </div>
           <div className="w-full sm:flex-1 sm:min-w-[160px]">
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Status Filter</label>

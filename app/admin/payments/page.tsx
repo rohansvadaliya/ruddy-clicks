@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import MonthPicker from "@/components/month-picker";
 
 type Client = { id: string; name: string; mobile?: string };
 type PaymentItem = {
@@ -91,12 +92,7 @@ export default function PaymentsPage() {
           </div>
           <div>
             <label className="block text-xs text-gray-500 mb-1 font-medium uppercase tracking-wide">Month</label>
-            <input
-              type="month"
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-              className={inputCls}
-            />
+            <MonthPicker value={selectedMonth} onChange={setSelectedMonth} placeholder="Select month" />
           </div>
         </div>
       </div>

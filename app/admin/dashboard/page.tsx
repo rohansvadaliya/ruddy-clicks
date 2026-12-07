@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
+import DatePicker from "@/components/date-picker";
 
 type WorkItem = {
   id: string;
@@ -124,19 +125,9 @@ export default function DashboardPage() {
           ))}
           {activeTab === "custom" && (
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 ml-0 sm:ml-2 mt-1 sm:mt-0 w-full sm:w-auto">
-              <input
-                type="date"
-                value={customFrom}
-                onChange={(e) => setCustomFrom(e.target.value)}
-                className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white"
-              />
+              <DatePicker value={customFrom} onChange={setCustomFrom} placeholder="From date" />
               <span className="text-gray-400 text-sm">to</span>
-              <input
-                type="date"
-                value={customTo}
-                onChange={(e) => setCustomTo(e.target.value)}
-                className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white"
-              />
+              <DatePicker value={customTo} onChange={setCustomTo} placeholder="To date" />
             </div>
           )}
         </div>
