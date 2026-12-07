@@ -52,6 +52,8 @@ export default function ClientWorkPage() {
   };
 
   useEffect(() => {
+    const d = new Date();
+    setMonthFilter(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
     fetch("/api/work")
       .then((r) => r.json())
       .then((data) => {
