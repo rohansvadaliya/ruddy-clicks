@@ -49,7 +49,7 @@ export async function PATCH(
   try {
     const { id } = await params;
     const body = await request.json();
-    const { name, mobile } = body as { name?: string; mobile?: string };
+    const { name, mobile, email } = body as { name?: string; mobile?: string; email?: string };
 
     const updates: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
@@ -57,6 +57,7 @@ export async function PATCH(
 
     if (name !== undefined) updates.name = name.trim();
     if (mobile !== undefined) updates.mobile = mobile.trim();
+    if (email !== undefined) updates.email = email.trim();
 
     const supabase = createServiceClient();
 

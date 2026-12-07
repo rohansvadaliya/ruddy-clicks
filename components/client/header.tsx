@@ -25,8 +25,10 @@ export default function ClientHeader() {
     <header style={{ background: "#1a5c38" }} className="sticky top-0 z-40">
       <div className="max-w-7xl mx-auto px-4">
         <div className="flex items-center justify-between py-2">
-          <div className="bg-white rounded-lg overflow-hidden shadow-sm">
-            <img src="/logo.jpeg" alt="Ruddy Clicks" className="h-11 w-auto block" />
+          <div className="flex items-center gap-2 select-none">
+            <span className="text-white text-2xl font-bold tracking-tight" style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontStyle: "italic" }}>Ruddy</span>
+            <span className="text-white/50 text-xl font-thin">|</span>
+            <span className="text-white text-xs font-semibold tracking-[0.25em] mt-0.5">CLICKS</span>
           </div>
           <button onClick={() => setMenuOpen(!menuOpen)} className="md:hidden text-white p-1">
             {menuOpen ? <X size={22} /> : <Menu size={22} />}

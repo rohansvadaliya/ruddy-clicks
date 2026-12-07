@@ -60,6 +60,7 @@ export async function PATCH(
     const price = body.price;
     const reason = body.reason;
     const payment_status = body.payment_status;
+    const work_status = body.work_status;
 
     const supabase = createServiceClient();
 
@@ -112,6 +113,8 @@ export async function PATCH(
       }
       updates.project_number = project_number;
     }
+
+    if (work_status !== undefined) updates.work_status = work_status;
 
     if (payment_status !== undefined) {
       updates.payment_status = payment_status;

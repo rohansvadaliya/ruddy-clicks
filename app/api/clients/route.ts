@@ -41,21 +41,17 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { name, mobile } = body as { name: string; mobile: string };
+    const { name, mobile, email } = body as { name: string; mobile: string; email?: string };
 
     if (!name || !name.trim()) {
       return NextResponse.json({ error: "name is required" }, { status: 400 });
-    }
-
-    if (!mobile || !mobile.trim()) {
-      return NextResponse.json({ error: "mobile is required" }, { status: 400 });
     }
 
     const supabase = createServiceClient();
 
     const { data: newClient, error } = await supabase
       .from("clients")
-      .insert({ name: name.trim(), mobile: mobile.trim() })
+      .insert({ name: name.trim(), mobile: (mobile || "").trim(), email: (email || "").trim() })
       .select()
       .single();
 

@@ -12,6 +12,7 @@ type WorkItem = {
   reason: string;
   price: number;
   payment_status: "PAID" | "UNPAID";
+  work_status: "completed" | "pending" | "cancelled";
 };
 
 type FormState = {
@@ -22,6 +23,7 @@ type FormState = {
   price: string;
   reason: string;
   payment_status: "PAID" | "UNPAID";
+  work_status: "completed" | "pending" | "cancelled";
 };
 
 function todayStr() {
@@ -43,6 +45,7 @@ const emptyForm = (): FormState => ({
   price: "",
   reason: "",
   payment_status: "UNPAID",
+  work_status: "completed",
 });
 
 export default function WorkPage() {
@@ -133,6 +136,7 @@ export default function WorkPage() {
           price: parseFloat(form.price) || 0,
           reason: form.reason,
           payment_status: form.payment_status,
+          work_status: form.work_status,
         }),
       });
       const data = await res.json();
@@ -174,6 +178,7 @@ export default function WorkPage() {
       price: String(w.price),
       reason: w.reason || "",
       payment_status: w.payment_status,
+      work_status: w.work_status ?? "completed",
     });
     setEditError("");
   };
@@ -326,6 +331,18 @@ export default function WorkPage() {
             </div>
             <div className="flex flex-col gap-3">
               <div>
+                <label className="block text-xs text-gray-500 mb-1">Work Status</label>
+                <select
+                  value={form.work_status}
+                  onChange={(e) => setForm({ ...form, work_status: e.target.value as "completed" | "pending" | "cancelled" })}
+                  className={inputCls}
+                >
+                  <option value="completed">Completed</option>
+                  <option value="pending">Pending</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </div>
+              <div>
                 <label className="block text-xs text-gray-500 mb-1">Payment Status</label>
                 <select
                   value={form.payment_status}
@@ -452,7 +469,7 @@ export default function WorkPage() {
                       className="accent-green-700"
                     />
                   </th>
-                  {["Date", "Client", "Occasion", "Project No.", "Work Details", "Price", "Payment", "Actions"].map((h) => (
+                  {["Date", "Client", "Occasion", "Project No.", "Work Details", "Price", "Work", "Payment", "Actions"].map((h) => (
                     <th key={h} className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-4 py-3 bg-gray-50">
                       {h}
                     </th>
@@ -483,14 +500,19 @@ export default function WorkPage() {
                       ₹{(w.price || 0).toLocaleString("en-IN")}
                     </td>
                     <td className="px-4 py-3">
-                      {w.payment_status === "PAID" ? (
-                        <span className="inline-flex items-center bg-green-100 text-green-700 text-xs px-2.5 py-1 rounded-full font-medium">
-                          Paid
-                        </span>
+                      {w.work_status === "completed" ? (
+                        <span className="inline-flex items-center bg-blue-50 text-blue-700 text-xs px-2.5 py-1 rounded-full font-medium border border-blue-200">Done</span>
+                      ) : w.work_status === "cancelled" ? (
+                        <span className="inline-flex items-center bg-red-50 text-red-600 text-xs px-2.5 py-1 rounded-full font-medium border border-red-200">Cancelled</span>
                       ) : (
-                        <span className="inline-flex items-center bg-gray-100 text-gray-500 text-xs px-2.5 py-1 rounded-full font-medium border border-gray-200">
-                          Unpaid
-                        </span>
+                        <span className="inline-flex items-center bg-amber-50 text-amber-700 text-xs px-2.5 py-1 rounded-full font-medium border border-amber-200">Pending</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      {w.payment_status === "PAID" ? (
+                        <span className="inline-flex items-center bg-green-100 text-green-700 text-xs px-2.5 py-1 rounded-full font-medium">Paid</span>
+                      ) : (
+                        <span className="inline-flex items-center bg-gray-100 text-gray-500 text-xs px-2.5 py-1 rounded-full font-medium border border-gray-200">Unpaid</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -562,13 +584,21 @@ export default function WorkPage() {
                   <input type="text" value={editForm.project_number} onChange={(e) => setEditForm({ ...editForm, project_number: e.target.value })} className={inputCls} />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">Price ₹</label>
                   <input type="number" value={editForm.price} onChange={(e) => setEditForm({ ...editForm, price: e.target.value })} className={inputCls} min="0" />
                 </div>
                 <div>
-                  <label className="block text-xs text-gray-500 mb-1">Payment Status</label>
+                  <label className="block text-xs text-gray-500 mb-1">Work Status</label>
+                  <select value={editForm.work_status ?? "completed"} onChange={(e) => setEditForm({ ...editForm, work_status: e.target.value as "completed" | "pending" | "cancelled" })} className={inputCls}>
+                    <option value="completed">Completed</option>
+                    <option value="pending">Pending</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-500 mb-1">Payment</label>
                   <select value={editForm.payment_status} onChange={(e) => setEditForm({ ...editForm, payment_status: e.target.value as "PAID" | "UNPAID" })} className={inputCls}>
                     <option value="UNPAID">Unpaid</option>
                     <option value="PAID">Paid</option>

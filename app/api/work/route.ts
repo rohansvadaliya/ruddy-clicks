@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
   let query = supabase
     .from("work")
     .select(
-      "id, date, client_name, occasion, project_number, price, reason, payment_status, payment_date, invoice_number, client_id"
+      "id, date, client_name, occasion, project_number, price, reason, payment_status, work_status, payment_date, invoice_number, client_id"
     )
     .order("date", { ascending: sort === "asc" });
 
@@ -89,6 +89,7 @@ export async function POST(request: NextRequest) {
       .eq("id", client_id)
       .single();
 
+    const work_status = body.work_status ?? "completed";
     const client_name = client?.name ?? "";
 
     // Check for duplicate project number for this client
@@ -117,6 +118,7 @@ export async function POST(request: NextRequest) {
         price,
         reason,
         payment_status,
+        work_status,
       })
       .select()
       .single();
