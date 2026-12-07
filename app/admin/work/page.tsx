@@ -659,7 +659,7 @@ export default function WorkPage() {
               <button onClick={() => setEditingWork(null)} className="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
             </div>
             <form onSubmit={handleEditSave} className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">Date</label>
                   <input type="date" value={editForm.date} onChange={(e) => setEditForm({ ...editForm, date: e.target.value })} className={inputCls} />
@@ -674,7 +674,7 @@ export default function WorkPage() {
                   </select>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">Occasion</label>
                   <input type="text" value={editForm.occasion} onChange={(e) => setEditForm({ ...editForm, occasion: e.target.value })} className={inputCls} />
@@ -684,7 +684,7 @@ export default function WorkPage() {
                   <input type="text" value={editForm.project_number} onChange={(e) => setEditForm({ ...editForm, project_number: e.target.value })} className={inputCls} />
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">Price ₹</label>
                   <input type="number" value={editForm.price} onChange={(e) => setEditForm({ ...editForm, price: e.target.value })} className={inputCls} min="0" />
@@ -772,7 +772,7 @@ export default function WorkPage() {
               <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Timeline <span className="font-normal text-gray-400 normal-case">(visible to client)</span></h3>
               {/* Add event */}
               <div className="space-y-2 mb-3">
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <input
                     type="text"
                     value={tlTitle}
@@ -784,7 +784,7 @@ export default function WorkPage() {
                     type="date"
                     value={tlDate}
                     onChange={(e) => setTlDate(e.target.value)}
-                    className="rc-input w-36"
+                    className="rc-input w-full sm:w-36"
                   />
                 </div>
                 <div className="flex gap-2">

@@ -334,7 +334,7 @@ export default function ClientsPage() {
 
             <div className="p-6 space-y-5">
               {/* Summary Stats */}
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {[
                   { label: "Total Amount", value: "₹" + totalAmt.toLocaleString("en-IN"), color: "#1a5c38" },
                   { label: "Paid", value: "₹" + paidAmt.toLocaleString("en-IN"), color: "#15803d" },
