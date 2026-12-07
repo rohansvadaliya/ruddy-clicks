@@ -73,9 +73,9 @@ export async function POST(request: NextRequest) {
     const reason = body.reason ?? null;
     const payment_status = body.payment_status ?? "UNPAID";
 
-    if (!date || !client_id || !occasion || !project_number || price === undefined || price === null) {
+    if (!date || !client_id || !project_number || price === undefined || price === null) {
       return NextResponse.json(
-        { error: "date, client_id, occasion, project_number, and price are required" },
+        { error: "date, client_id, project_number, and price are required" },
         { status: 400 }
       );
     }

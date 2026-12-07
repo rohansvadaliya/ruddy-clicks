@@ -40,7 +40,7 @@ function fmt(dateStr: string) {
 const emptyForm = (): FormState => ({
   date: "",
   client_id: "",
-  occasion: "",
+  occasion: "Reels",
   project_number: "",
   price: "500",
   reason: "",
