@@ -8,5 +8,5 @@ export async function GET(_request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  return NextResponse.json({ user: session }, { status: 200 });
+  return NextResponse.json(session, { status: 200 });
 }

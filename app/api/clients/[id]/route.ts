@@ -29,7 +29,7 @@ export async function GET(
     return NextResponse.json({ error: "Client not found" }, { status: 404 });
   }
 
-  return NextResponse.json({ data: client }, { status: 200 });
+  return NextResponse.json(client, { status: 200 });
 }
 
 export async function PATCH(
@@ -77,7 +77,7 @@ export async function PATCH(
       return NextResponse.json({ error: "Client not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ data: updatedClient }, { status: 200 });
+    return NextResponse.json(updatedClient, { status: 200 });
   } catch (err) {
     console.error("Clients PATCH error:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
