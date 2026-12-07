@@ -65,13 +65,8 @@ function LoginForm() {
       <div className="w-full max-w-sm overflow-hidden rounded-2xl shadow-xl bg-white">
 
         {/* Brand Header */}
-        <div style={{ background: "#1a5c38" }}>
-          <div className="px-8 pt-8 pb-5 text-center">
-            <h1 className="text-white text-2xl font-bold tracking-tight">Ruddy Clicks</h1>
-            <p className="text-green-200 text-xs mt-1 italic">
-              Priceless moments deserve professional hands.
-            </p>
-          </div>
+        <div>
+          <img src="/logo.jpeg" alt="Ruddy Clicks" className="w-full block" />
           <div style={{ height: "3px", background: "#c9a847" }} />
         </div>
 
