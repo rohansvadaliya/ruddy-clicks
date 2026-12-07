@@ -27,12 +27,11 @@ export async function GET(
     return NextResponse.json({ error: "Work entry not found" }, { status: 404 });
   }
 
-  // Clients can only view their own work
   if (session.role === "client" && work.client_id !== session.id) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  return NextResponse.json({ data: work }, { status: 200 });
+  return NextResponse.json(work, { status: 200 });
 }
 
 export async function PATCH(
@@ -52,29 +51,18 @@ export async function PATCH(
   try {
     const { id } = await params;
     const body = await request.json();
-    const {
-      date,
-      clientId,
-      clientName,
-      occasion,
-      projectNumber,
-      price,
-      reason,
-      payment_status,
-    } = body as {
-      date?: string;
-      clientId?: string;
-      clientName?: string;
-      occasion?: string;
-      projectNumber?: string;
-      price?: number;
-      reason?: string;
-      payment_status?: "PAID" | "UNPAID";
-    };
+
+    // Accept both snake_case and camelCase
+    const date = body.date;
+    const client_id = body.client_id ?? body.clientId;
+    const occasion = body.occasion;
+    const project_number = body.project_number ?? body.projectNumber;
+    const price = body.price;
+    const reason = body.reason;
+    const payment_status = body.payment_status;
 
     const supabase = createServiceClient();
 
-    // Fetch existing work to get current values
     const { data: existing, error: fetchError } = await supabase
       .from("work")
       .select("*")
@@ -85,28 +73,36 @@ export async function PATCH(
       return NextResponse.json({ error: "Work entry not found" }, { status: 404 });
     }
 
-    // Build update object
     const updates: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
     };
 
     if (date !== undefined) updates.date = date;
-    if (clientId !== undefined) updates.client_id = clientId;
-    if (clientName !== undefined) updates.client_name = clientName;
     if (occasion !== undefined) updates.occasion = occasion;
     if (price !== undefined) updates.price = price;
     if (reason !== undefined) updates.reason = reason;
 
-    // Handle projectNumber change with uniqueness check
-    if (projectNumber !== undefined && projectNumber !== existing.project_number) {
-      const targetClientId = clientId ?? existing.client_id;
+    if (client_id !== undefined) {
+      updates.client_id = client_id;
+      // Re-fetch client name when client changes
+      const { data: client } = await supabase
+        .from("clients")
+        .select("name")
+        .eq("id", client_id)
+        .single();
+      if (client) updates.client_name = client.name;
+    }
+
+    // Handle project_number change with uniqueness check
+    if (project_number !== undefined && project_number !== existing.project_number) {
+      const targetClientId = client_id ?? existing.client_id;
       const { data: duplicate } = await supabase
         .from("work")
         .select("id")
         .eq("client_id", targetClientId)
-        .eq("project_number", projectNumber)
+        .eq("project_number", project_number)
         .neq("id", id)
-        .single();
+        .maybeSingle();
 
       if (duplicate) {
         return NextResponse.json(
@@ -114,10 +110,9 @@ export async function PATCH(
           { status: 409 }
         );
       }
-      updates.project_number = projectNumber;
+      updates.project_number = project_number;
     }
 
-    // Handle payment_status changes
     if (payment_status !== undefined) {
       updates.payment_status = payment_status;
       if (payment_status === "PAID") {
@@ -139,7 +134,7 @@ export async function PATCH(
       return NextResponse.json({ error: "Failed to update work entry" }, { status: 500 });
     }
 
-    return NextResponse.json({ data: updatedWork }, { status: 200 });
+    return NextResponse.json(updatedWork, { status: 200 });
   } catch (err) {
     console.error("Work PATCH error:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

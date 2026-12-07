@@ -12,11 +12,12 @@ export async function GET(request: NextRequest) {
   const supabase = createServiceClient();
   const { searchParams } = new URL(request.url);
 
-  const search = searchParams.get("search");
   const sort = searchParams.get("sort") === "asc" ? "asc" : "desc";
   const dateFrom = searchParams.get("dateFrom");
   const dateTo = searchParams.get("dateTo");
   const paymentStatus = searchParams.get("paymentStatus");
+  const clientId = searchParams.get("clientId");
+  const search = searchParams.get("search");
 
   let query = supabase
     .from("work")
@@ -28,23 +29,16 @@ export async function GET(request: NextRequest) {
   // Clients only see their own work
   if (session.role === "client") {
     query = query.eq("client_id", session.id);
+  } else if (clientId) {
+    query = query.eq("client_id", clientId);
   }
 
   if (search) {
     query = query.ilike("client_name", `%${search}%`);
   }
-
-  if (dateFrom) {
-    query = query.gte("date", dateFrom);
-  }
-
-  if (dateTo) {
-    query = query.lte("date", dateTo);
-  }
-
-  if (paymentStatus) {
-    query = query.eq("payment_status", paymentStatus);
-  }
+  if (dateFrom) query = query.gte("date", dateFrom);
+  if (dateTo) query = query.lte("date", dateTo);
+  if (paymentStatus) query = query.eq("payment_status", paymentStatus);
 
   const { data, error } = await query;
 
@@ -53,7 +47,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Failed to fetch work" }, { status: 500 });
   }
 
-  return NextResponse.json({ data }, { status: 200 });
+  return NextResponse.json(data ?? [], { status: 200 });
 }
 
 export async function POST(request: NextRequest) {
@@ -69,34 +63,41 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { date, clientId, clientName, occasion, projectNumber, price, reason } =
-      body as {
-        date: string;
-        clientId: string;
-        clientName: string;
-        occasion: string;
-        projectNumber: string;
-        price: number;
-        reason?: string;
-      };
 
-    // Validate required fields
-    if (!date || !clientId || !clientName || !occasion || !projectNumber || price === undefined || price === null) {
+    // Accept both snake_case and camelCase from frontend
+    const date = body.date;
+    const client_id = body.client_id ?? body.clientId;
+    const occasion = body.occasion;
+    const project_number = body.project_number ?? body.projectNumber;
+    const price = body.price;
+    const reason = body.reason ?? null;
+    const payment_status = body.payment_status ?? "UNPAID";
+
+    if (!date || !client_id || !occasion || !project_number || price === undefined || price === null) {
       return NextResponse.json(
-        { error: "date, clientId, clientName, occasion, projectNumber, and price are required" },
+        { error: "date, client_id, occasion, project_number, and price are required" },
         { status: 400 }
       );
     }
 
     const supabase = createServiceClient();
 
+    // Look up client name
+    const { data: client } = await supabase
+      .from("clients")
+      .select("name")
+      .eq("id", client_id)
+      .single();
+
+    const client_name = client?.name ?? "";
+
     // Check for duplicate project number for this client
     const { data: existing } = await supabase
       .from("work")
       .select("id")
-      .eq("client_id", clientId)
-      .eq("project_number", projectNumber)
-      .single();
+      .eq("client_id", client_id)
+      .eq("project_number", project_number)
+      .maybeSingle();
 
     if (existing) {
       return NextResponse.json(
@@ -109,13 +110,13 @@ export async function POST(request: NextRequest) {
       .from("work")
       .insert({
         date,
-        client_id: clientId,
-        client_name: clientName,
+        client_id,
+        client_name,
         occasion,
-        project_number: projectNumber,
+        project_number,
         price,
-        reason: reason ?? null,
-        payment_status: "UNPAID",
+        reason,
+        payment_status,
       })
       .select()
       .single();
@@ -125,7 +126,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Failed to create work entry" }, { status: 500 });
     }
 
-    return NextResponse.json({ data: newWork }, { status: 201 });
+    return NextResponse.json(newWork, { status: 201 });
   } catch (err) {
     console.error("Work POST error:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

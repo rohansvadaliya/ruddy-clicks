@@ -25,7 +25,7 @@ export async function GET(_request: NextRequest) {
     return NextResponse.json({ error: "Failed to fetch clients" }, { status: 500 });
   }
 
-  return NextResponse.json({ data }, { status: 200 });
+  return NextResponse.json(data ?? [], { status: 200 });
 }
 
 export async function POST(request: NextRequest) {
@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Failed to create client" }, { status: 500 });
     }
 
-    return NextResponse.json({ data: newClient }, { status: 201 });
+    return NextResponse.json(newClient, { status: 201 });
   } catch (err) {
     console.error("Clients POST error:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

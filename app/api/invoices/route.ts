@@ -14,7 +14,7 @@ export async function GET(_request: NextRequest) {
   let query = supabase
     .from("work")
     .select(
-      "id, date, client_name, occasion, project_number, price, reason, payment_status, payment_date, invoice_number, client_id"
+      "id, date, client_name, occasion, project_number, price, payment_status, invoice_number, client_id"
     )
     .not("invoice_number", "is", null)
     .order("date", { ascending: false });
@@ -30,7 +30,20 @@ export async function GET(_request: NextRequest) {
     return NextResponse.json({ error: "Failed to fetch invoices" }, { status: 500 });
   }
 
-  return NextResponse.json({ data }, { status: 200 });
+  // Map price → total_amount/paid_amount/unpaid_amount for the list view
+  const invoices = (data ?? []).map((row) => {
+    const price = Number(row.price) || 0;
+    const paid = row.payment_status === "PAID" ? price : 0;
+    return {
+      ...row,
+      total_amount: price,
+      paid_amount: paid,
+      unpaid_amount: price - paid,
+      created_at: row.date,
+    };
+  });
+
+  return NextResponse.json(invoices, { status: 200 });
 }
 
 export async function POST(request: NextRequest) {
@@ -46,10 +59,8 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { clientId, projectNumber } = body as {
-      clientId: string;
-      projectNumber: string;
-    };
+    const clientId = body.clientId ?? body.client_id;
+    const projectNumber = body.projectNumber ?? body.project_number;
 
     if (!clientId || !projectNumber) {
       return NextResponse.json(
@@ -60,7 +71,6 @@ export async function POST(request: NextRequest) {
 
     const supabase = createServiceClient();
 
-    // Find the work entry
     const { data: work, error: fetchError } = await supabase
       .from("work")
       .select("*")
@@ -72,62 +82,67 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
 
-    // If invoice already exists, return existing data
-    if (work.invoice_number) {
-      const { data: settings } = await supabase
-        .from("settings")
-        .select("*")
-        .eq("id", 1)
-        .single();
-
-      return NextResponse.json(
-        { data: { work, invoice_number: work.invoice_number, business: settings } },
-        { status: 200 }
-      );
-    }
-
-    // Generate new invoice number
-    // Count all work entries that already have an invoice_number
-    const { count: existingCount } = await supabase
-      .from("work")
-      .select("id", { count: "exact", head: true })
-      .not("invoice_number", "is", null);
-
-    const nextNumber = (existingCount ?? 0) + 1;
-    const now = new Date();
-    const yyyymm = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}`;
-    const invoiceNumber = `RDY-${yyyymm}-${String(nextNumber).padStart(4, "0")}`;
-
-    // Update work record with the new invoice number
-    const { data: updatedWork, error: updateError } = await supabase
-      .from("work")
-      .update({ invoice_number: invoiceNumber, updated_at: new Date().toISOString() })
-      .eq("id", work.id)
-      .select()
+    // Fetch client info
+    const { data: client } = await supabase
+      .from("clients")
+      .select("name, mobile")
+      .eq("id", clientId)
       .single();
 
-    if (updateError) {
-      console.error("Invoices POST update error:", updateError);
-      return NextResponse.json({ error: "Failed to generate invoice" }, { status: 500 });
-    }
-
-    // Fetch business settings for the response
+    // Fetch settings
     const { data: settings } = await supabase
       .from("settings")
       .select("*")
       .eq("id", 1)
       .single();
 
-    return NextResponse.json(
-      {
-        data: {
-          work: updatedWork,
-          invoice_number: invoiceNumber,
-          business: settings,
-        },
-      },
-      { status: 200 }
-    );
+    let invoiceNumber = work.invoice_number;
+
+    // Generate new invoice number if one doesn't exist
+    if (!invoiceNumber) {
+      const { count: existingCount } = await supabase
+        .from("work")
+        .select("id", { count: "exact", head: true })
+        .not("invoice_number", "is", null);
+
+      const nextNumber = (existingCount ?? 0) + 1;
+      const now = new Date();
+      const yyyymm = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}`;
+      invoiceNumber = `RDY-${yyyymm}-${String(nextNumber).padStart(4, "0")}`;
+
+      const { error: updateError } = await supabase
+        .from("work")
+        .update({ invoice_number: invoiceNumber, updated_at: new Date().toISOString() })
+        .eq("id", work.id);
+
+      if (updateError) {
+        console.error("Invoices POST update error:", updateError);
+        return NextResponse.json({ error: "Failed to generate invoice" }, { status: 500 });
+      }
+    }
+
+    const price = Number(work.price) || 0;
+    const paid = work.payment_status === "PAID" ? price : 0;
+
+    // Return flat structure the frontend expects
+    return NextResponse.json({
+      invoice_number: invoiceNumber,
+      client_name: client?.name ?? work.client_name ?? "",
+      client_mobile: client?.mobile ?? "",
+      project_number: work.project_number,
+      date: work.date,
+      occasion: work.occasion,
+      items: [{
+        occasion: work.occasion,
+        project_number: work.project_number,
+        date: work.date,
+        price,
+      }],
+      total_amount: price,
+      paid_amount: paid,
+      unpaid_amount: price - paid,
+      payment_status: work.payment_status,
+    }, { status: 200 });
   } catch (err) {
     console.error("Invoices POST error:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

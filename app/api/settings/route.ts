@@ -3,7 +3,6 @@ import { getSession } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase";
 
 export async function GET(_request: NextRequest) {
-  // No auth required — settings like business_name are public
   const supabase = createServiceClient();
 
   const { data: settings, error } = await supabase
@@ -17,7 +16,7 @@ export async function GET(_request: NextRequest) {
     return NextResponse.json({ error: "Failed to fetch settings" }, { status: 500 });
   }
 
-  return NextResponse.json({ data: settings }, { status: 200 });
+  return NextResponse.json(settings ?? {}, { status: 200 });
 }
 
 export async function PATCH(request: NextRequest) {
@@ -83,7 +82,7 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "Failed to update settings" }, { status: 500 });
     }
 
-    return NextResponse.json({ data: updatedSettings }, { status: 200 });
+    return NextResponse.json(updatedSettings, { status: 200 });
   } catch (err) {
     console.error("Settings PATCH error:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

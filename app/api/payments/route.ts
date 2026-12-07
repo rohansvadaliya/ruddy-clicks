@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
 
   const { searchParams } = new URL(request.url);
   const clientId = searchParams.get("clientId");
-  const month = searchParams.get("month"); // Expected format: YYYY-MM
+  const month = searchParams.get("month");
 
   if (!clientId) {
     return NextResponse.json({ error: "clientId is required" }, { status: 400 });
@@ -25,13 +25,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "month is required (format: YYYY-MM)" }, { status: 400 });
   }
 
-  // Validate month format
   const monthMatch = month.match(/^(\d{4})-(\d{2})$/);
   if (!monthMatch) {
-    return NextResponse.json(
-      { error: "month must be in YYYY-MM format" },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "month must be in YYYY-MM format" }, { status: 400 });
   }
 
   const year = parseInt(monthMatch[1], 10);
@@ -41,19 +37,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Invalid month value" }, { status: 400 });
   }
 
-  // Calculate first and last day of the month
   const monthStart = `${year}-${String(monthNum).padStart(2, "0")}-01`;
-  const lastDay = new Date(year, monthNum, 0).getDate(); // Day 0 of next month = last day of current month
+  const lastDay = new Date(year, monthNum, 0).getDate();
   const monthEnd = `${year}-${String(monthNum).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
 
   const supabase = createServiceClient();
-
-  // Get client name
-  const { data: client } = await supabase
-    .from("clients")
-    .select("name")
-    .eq("id", clientId)
-    .single();
 
   const { data: items, error } = await supabase
     .from("work")
@@ -70,33 +58,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Failed to fetch payment data" }, { status: 500 });
   }
 
-  const workItems = items ?? [];
-
-  // Compute totals
-  let total = 0;
-  let paid = 0;
-  let unpaid = 0;
-
-  for (const item of workItems) {
-    const price = parseFloat(item.price) || 0;
-    total += price;
-    if (item.payment_status === "PAID") {
-      paid += price;
-    } else {
-      unpaid += price;
-    }
-  }
-
-  return NextResponse.json(
-    {
-      data: {
-        items: workItems,
-        total,
-        paid,
-        unpaid,
-        clientName: client?.name ?? null,
-      },
-    },
-    { status: 200 }
-  );
+  return NextResponse.json(items ?? [], { status: 200 });
 }
