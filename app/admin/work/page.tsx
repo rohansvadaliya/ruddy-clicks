@@ -127,20 +127,6 @@ export default function WorkPage() {
     fetchWork();
   }, [fetchWork]);
 
-  // Auto-generate project number when client is selected
-  useEffect(() => {
-    if (!form.client_id) {
-      setForm((f) => ({ ...f, project_number: "" }));
-      return;
-    }
-    fetch(`/api/work/next-project-number?clientId=${form.client_id}`)
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.projectNumber) setForm((f) => ({ ...f, project_number: d.projectNumber }));
-      })
-      .catch(() => {});
-  }, [form.client_id]);
-
   // Stats from filtered list
   const totalEntries = workList.length;
   const totalAmt = workList.reduce((s, w) => s + (w.price || 0), 0);
@@ -417,7 +403,7 @@ export default function WorkPage() {
                 type="text"
                 value={form.project_number}
                 onChange={(e) => setForm({ ...form, project_number: e.target.value })}
-                placeholder={form.client_id ? "Generating…" : "Select client first"}
+                placeholder="e.g. RC-001"
                 className={inputCls}
                 required
               />
