@@ -15,7 +15,6 @@ type WorkItem = {
   reason: string;
   price: number;
   payment_status: "PAID" | "UNPAID";
-  work_status: "completed" | "pending" | "cancelled";
 };
 
 type FormState = {
@@ -26,7 +25,6 @@ type FormState = {
   price: string;
   reason: string;
   payment_status: "PAID" | "UNPAID";
-  work_status: "completed" | "pending" | "cancelled";
 };
 
 function todayStr() {
@@ -45,10 +43,9 @@ const emptyForm = (): FormState => ({
   client_id: "",
   occasion: "Reels",
   project_number: "",
-  price: "500",
+  price: "",
   reason: "",
   payment_status: "UNPAID",
-  work_status: "pending",
 });
 
 export default function WorkPage() {
@@ -170,7 +167,7 @@ export default function WorkPage() {
           price: parseFloat(form.price) || 0,
           reason: form.reason,
           payment_status: form.payment_status,
-          work_status: form.work_status,
+          work_status: "completed",
         }),
       });
       const data = await res.json();
@@ -186,8 +183,7 @@ export default function WorkPage() {
           project_number: form.project_number,
           reason: form.reason,
           price: parseFloat(form.price) || 0,
-          payment_status: form.payment_status,
-          work_status: form.work_status,
+          payment_status: "UNPAID",
         };
         setWorkList(prev => [newItem, ...prev]);
         setForm({ ...emptyForm(), date: todayStr() });
@@ -230,7 +226,6 @@ export default function WorkPage() {
       price: String(w.price),
       reason: w.reason || "",
       payment_status: w.payment_status,
-      work_status: w.work_status ?? "completed",
     });
     setEditError("");
     setNoteInput("");
@@ -313,7 +308,6 @@ export default function WorkPage() {
           price: parseFloat(editForm.price) || 0,
           reason: editForm.reason,
           payment_status: editForm.payment_status,
-          work_status: editForm.work_status,
         }),
       });
       const data = await res.json();
@@ -330,7 +324,6 @@ export default function WorkPage() {
           price: parseFloat(editForm.price) || 0,
           reason: editForm.reason,
           payment_status: editForm.payment_status,
-          work_status: editForm.work_status,
         };
         setWorkList(prev => prev.map(w => w.id === editingWork.id ? updated : w));
         setEditingWork(null);
@@ -453,31 +446,7 @@ export default function WorkPage() {
                 className={inputCls}
               />
             </div>
-            <div className="flex flex-col gap-3">
-              <div>
-                <label className="block text-xs text-gray-500 mb-1">Work Status</label>
-                <select
-                  value={form.work_status}
-                  onChange={(e) => setForm({ ...form, work_status: e.target.value as "completed" | "pending" | "cancelled" })}
-                  className={inputCls}
-                >
-                  <option value="completed">Completed</option>
-                  <option value="pending">Pending</option>
-                  <option value="cancelled">Cancelled</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs text-gray-500 mb-1">Payment Status</label>
-                <select
-                  value={form.payment_status}
-                  onChange={(e) => setForm({ ...form, payment_status: e.target.value as "PAID" | "UNPAID" })}
-                  className={inputCls}
-                >
-                  <option value="UNPAID">Unpaid</option>
-                  <option value="PAID">Paid</option>
-                </select>
-              </div>
-              <button
+            <button
                 type="submit"
                 disabled={addLoading}
                 className="text-white px-4 py-2 rounded-lg text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-60"
@@ -485,7 +454,6 @@ export default function WorkPage() {
               >
                 {addLoading ? "Adding…" : "Add Work"}
               </button>
-            </div>
           </div>
           {addError && <p className="text-red-600 text-sm">{addError}</p>}
         </form>
@@ -588,7 +556,7 @@ export default function WorkPage() {
                       className="accent-green-700"
                     />
                   </th>
-                  {["Date", "Client", "Occasion", "Project No.", "Work Details", "Price", "Work", "Payment", "Actions"].map((h) => (
+                  {["Date", "Client", "Occasion", "Project No.", "Price", "Payment", "Actions"].map((h) => (
                     <th key={h} className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide px-4 py-3 bg-gray-50">
                       {h}
                     </th>
@@ -614,18 +582,8 @@ export default function WorkPage() {
                     </td>
                     <td className="px-4 py-3 text-gray-700">{w.occasion}</td>
                     <td className="px-4 py-3 text-gray-500 font-mono text-xs whitespace-nowrap">{w.project_number}</td>
-                    <td className="px-4 py-3 text-gray-600 max-w-[180px] truncate">{w.reason}</td>
                     <td className="px-4 py-3 text-gray-700 whitespace-nowrap" style={{ fontVariantNumeric: "tabular-nums" }}>
                       ₹{(w.price || 0).toLocaleString("en-IN")}
-                    </td>
-                    <td className="px-4 py-3">
-                      {w.work_status === "completed" ? (
-                        <span className="inline-flex items-center bg-blue-50 text-blue-700 text-xs px-2.5 py-1 rounded-full font-medium border border-blue-200">Done</span>
-                      ) : w.work_status === "cancelled" ? (
-                        <span className="inline-flex items-center bg-red-50 text-red-600 text-xs px-2.5 py-1 rounded-full font-medium border border-red-200">Cancelled</span>
-                      ) : (
-                        <span className="inline-flex items-center bg-amber-50 text-amber-700 text-xs px-2.5 py-1 rounded-full font-medium border border-amber-200">Pending</span>
-                      )}
                     </td>
                     <td className="px-4 py-3">
                       {w.payment_status === "PAID" ? (
@@ -707,14 +665,6 @@ export default function WorkPage() {
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">Price ₹</label>
                   <input type="number" value={editForm.price} onChange={(e) => setEditForm({ ...editForm, price: e.target.value })} className={inputCls} min="0" />
-                </div>
-                <div>
-                  <label className="block text-xs text-gray-500 mb-1">Work Status</label>
-                  <select value={editForm.work_status ?? "completed"} onChange={(e) => setEditForm({ ...editForm, work_status: e.target.value as "completed" | "pending" | "cancelled" })} className={inputCls}>
-                    <option value="completed">Completed</option>
-                    <option value="pending">Pending</option>
-                    <option value="cancelled">Cancelled</option>
-                  </select>
                 </div>
                 <div>
                   <label className="block text-xs text-gray-500 mb-1">Payment</label>
