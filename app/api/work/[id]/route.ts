@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase";
+import { sendPushToUser } from "@/lib/push";
 
 export async function GET(
   _request: NextRequest,
@@ -135,6 +136,16 @@ export async function PATCH(
     if (updateError) {
       console.error("Work PATCH error:", updateError);
       return NextResponse.json({ error: "Failed to update work entry" }, { status: 500 });
+    }
+
+    // Notify client if work_status changed
+    if (work_status !== undefined && work_status !== existing.work_status) {
+      const statusLabel = work_status === "completed" ? "Completed ✅" : work_status === "cancelled" ? "Cancelled ❌" : "Pending ⏳";
+      sendPushToUser(existing.client_id, {
+        title: "Work Status Updated",
+        body: `${existing.occasion || existing.project_number} is now ${statusLabel}`,
+        url: "/client/work",
+      }).catch(() => {});
     }
 
     return NextResponse.json(updatedWork, { status: 200 });

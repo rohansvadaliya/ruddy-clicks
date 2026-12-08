@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase";
+import { sendPushToUser } from "@/lib/push";
 
 export async function GET(request: NextRequest) {
   const session = await getSession();
@@ -127,6 +128,13 @@ export async function POST(request: NextRequest) {
       console.error("Work POST error:", error);
       return NextResponse.json({ error: "Failed to create work entry" }, { status: 500 });
     }
+
+    // Notify client about new work
+    sendPushToUser(client_id, {
+      title: "New Project Added",
+      body: `${occasion || "A new project"} (${project_number}) has been added for you.`,
+      url: "/client/work",
+    }).catch(() => {});
 
     return NextResponse.json(newWork, { status: 201 });
   } catch (err) {

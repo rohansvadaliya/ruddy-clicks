@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase";
+import { sendPushToUser } from "@/lib/push";
 
 export async function GET(
   _request: NextRequest,
@@ -68,6 +69,16 @@ export async function POST(
     if (error) {
       console.error("Timeline POST error:", error);
       return NextResponse.json({ error: "Failed to add timeline event" }, { status: 500 });
+    }
+
+    // Notify client about new timeline event
+    const { data: work } = await supabase.from("work").select("client_id, occasion, project_number").eq("id", workId).single();
+    if (work) {
+      sendPushToUser(work.client_id, {
+        title: "Project Update",
+        body: `${event_title}${work.occasion ? ` — ${work.occasion}` : ""}`,
+        url: "/client/work",
+      }).catch(() => {});
     }
 
     return NextResponse.json(data, { status: 201 });
